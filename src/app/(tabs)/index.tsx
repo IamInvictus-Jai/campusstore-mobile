@@ -1,6 +1,6 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
-  Alert,
   Platform,
   Pressable,
   ScrollView,
@@ -16,10 +16,11 @@ import { BottomTabInset } from '@/constants/theme';
 import { categories, type Category } from '@/data/categories';
 
 export default function HomeScreen() {
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
 
   const handleCategoryPress = (category: Category) => {
-    Alert.alert(category.name, `You selected ${category.name}.`);
+    router.push({ pathname: '/category/[id]', params: { id: category.id } });
   };
 
   return (

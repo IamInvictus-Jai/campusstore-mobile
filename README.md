@@ -18,12 +18,28 @@ It is for browsing only: there is no cart or checkout.
 - Typed `Category` data for six campus categories in `src/data/categories.ts`
 - Reusable `CategoryCard` (image, name, accessible `Pressable`, `onPress` callback)
 - Two-column grid built from the array with `map` and `flexWrap`
-- Tapping a card shows an alert with its name (navigation comes in Assignment 3)
+- Tapping a card showed an alert with its name (replaced by navigation in Assignment 3)
 
 Category photos are loaded from [Unsplash](https://unsplash.com). If one is slow or fails, the card
 shows the category's initial in its place, with the name below.
 
 The Explore tab is still the Expo starter screen.
+
+## Assignment 3: category navigation
+
+- The root `Stack` holds the tabs (header hidden) and the category screen (header with Back)
+- One dynamic screen, `src/app/category/[id].tsx`, serves every category
+- Home calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })`
+- The screen reads `id` with typed `useLocalSearchParams` and looks it up with `categories.find`
+- A known id shows the category name and a "Products coming next" placeholder
+- An unknown id (such as `/category/999`) shows "Category not found" under the title "Category"
+- The root layout's `anchor` setting keeps Home under a directly opened category, so Back still works
+
+```text
+Home tab ── tap a card ──▶ /category/[id] ── known id ───▶ name + placeholder
+   ▲                              │       └─ unknown id ─▶ Category not found
+   └──────────── Back ────────────┘
+```
 
 ## Install and run
 
@@ -57,9 +73,10 @@ On the Home tab:
 
 1. Type in the search box: the ✕ button and "Searching for: …" preview appear, and all six cards stay.
 2. Tap ✕: the box empties and both disappear.
-3. Scroll to see all the category cards, then tap one to see its alert.
+3. Scroll to see all the category cards, then tap one: its screen opens with the name as the title.
+4. Tap Back to return to Home, then switch between the Home and Explore tabs.
 
-Check the alert on a phone with Expo Go: `Alert.alert` does nothing in the web build.
+To see the not-found screen, open `http://localhost:8081/category/999` while the web build is running.
 No screenshot is committed yet.
 
 ## Project layout
@@ -69,6 +86,7 @@ src/app/_layout.tsx          root Stack
 src/app/(tabs)/_layout.tsx   tab navigator
 src/app/(tabs)/index.tsx     Home
 src/app/(tabs)/explore.tsx   Explore (starter content)
+src/app/category/[id].tsx    category screen
 src/components/CategoryCard.tsx
 src/data/categories.ts       Category type and data
 ```
