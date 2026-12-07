@@ -1,5 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ProductCard from '@/components/ProductCard';
 import { categories } from '@/data/categories';
@@ -24,16 +25,35 @@ export default function CategoryScreen() {
     );
   }
 
+  const count = categoryProducts.length;
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    // the Stack header already covers the top edge
+    <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
       <Stack.Screen options={{ title: category.name }} />
-      <Text style={styles.heading}>{category.name}</Text>
-      <View style={styles.grid}>
-        {categoryProducts.map((product) => (
-          <ProductCard key={product.id} product={product} onAdd={handleAdd} />
-        ))}
-      </View>
-    </ScrollView>
+      <FlatList
+        data={categoryProducts}
+        renderItem={({ item }) => <ProductCard product={item} onAdd={handleAdd} />}
+        keyExtractor={(item) => item.id}
+        numColumns={2}
+        columnWrapperStyle={styles.row}
+        contentContainerStyle={styles.content}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <Text style={styles.heading}>{category.name}</Text>
+            <Text style={styles.count}>
+              {count} {count === 1 ? 'item' : 'items'}
+            </Text>
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>No products in this category yet</Text>
+            <Text style={styles.message}>New stock is on the way. Check back soon.</Text>
+          </View>
+        }
+      />
+    </SafeAreaView>
   );
 }
 
@@ -44,19 +64,40 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
-    paddingBottom: 40,
-    gap: 16,
+    gap: 14,
+  },
+  // space-between keeps a lone last card on the left at its normal width
+  row: {
+    justifyContent: 'space-between',
+  },
+  header: {
+    gap: 4,
   },
   heading: {
     color: '#16211D',
     fontSize: 24,
     fontWeight: '700',
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 14,
+  count: {
+    color: '#5F6B7A',
+    fontSize: 14,
+  },
+  empty: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#C9D3CD',
+    borderRadius: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 32,
+    gap: 8,
+  },
+  emptyTitle: {
+    color: '#16211D',
+    fontSize: 17,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   notFound: {
     flex: 1,
