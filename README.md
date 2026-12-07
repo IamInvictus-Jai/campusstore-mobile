@@ -98,6 +98,70 @@ export type Product = {
 };
 ```
 
+## Database (A6)
+
+The catalogue schema for Supabase (PostgreSQL) is in [`database/schema.sql`](database/schema.sql).
+The app does not connect to it yet: it still reads the local arrays in `src/data/`.
+
+### Tables
+
+`public.category`
+
+| Column | Type | Rules |
+| --- | --- | --- |
+| `id` | `bigint` | primary key, generated identity |
+| `name` | `text` | required, unique |
+| `image` | `text` | required, image URL |
+| `created_at` | `timestamptz` | required, defaults to `now()` |
+
+`public.products`
+
+| Column | Type | Rules |
+| --- | --- | --- |
+| `id` | `bigint` | primary key, generated identity |
+| `name` | `text` | required |
+| `image` | `text` | required, image URL |
+| `quantity` | `text` | required, pack size |
+| `price` | `numeric(10,2)` | required, `>= 0` |
+| `category_id` | `bigint` | required, references `category.id` |
+| `created_at` | `timestamptz` | required, defaults to `now()` |
+
+### Relationship
+
+One category has many products, and each product belongs to exactly one category:
+`products.category_id` → `category.id`. Deleting a category that still has products is rejected
+(`on delete restrict`), so no product is ever left without a category.
+
+`price` is `numeric` because money needs exact decimals (floating-point types can round wrongly), and
+it can be compared and sorted as a number. `quantity` is `text` because it is a pack-size label such as
+"Pack of 10" or "500 ml", not a number to calculate with.
+
+### Row Level Security
+
+RLS is enabled on both tables and there are no policies yet, so the client roles cannot read or write
+any rows at this milestone.
+
+### Running the SQL
+
+1. In your own Supabase project, open the SQL Editor, paste `database/schema.sql` and run it **once**
+   on the fresh project. It does not drop or replace existing tables.
+2. Then run [`database/schema_checks.sql`](database/schema_checks.sql) **one statement at a time**.
+   The comment above each statement gives the expected result; some are meant to fail. The cleanup
+   statements remove the test rows and both counts end at 0.
+
+### Evidence
+
+Screenshots from the Supabase dashboard, in `docs/evidence/a6/`:
+
+| What it shows | Screenshot |
+| --- | --- |
+| `schema.sql` in the SQL Editor | [1-create-tables.png](docs/evidence/a6/1-create-tables.png) |
+| `category` table and its columns | [2-category-table.png](docs/evidence/a6/2-category-table.png) |
+| `products` table and its columns | [2-products-table.png](docs/evidence/a6/2-products-table.png) |
+| RLS enabled on both tables | [3-rls-verify.png](docs/evidence/a6/3-rls-verify.png) |
+| Negative price rejected by the check constraint | [negative-price-error.png](docs/evidence/a6/negative-price-error.png) |
+| Invalid `category_id` rejected by the foreign key | [invalid-category-reference-error.png](docs/evidence/a6/invalid-category-reference-error.png) |
+
 ## Install and run
 
 Needs Node.js and npm.
