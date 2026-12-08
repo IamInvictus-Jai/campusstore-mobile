@@ -222,6 +222,85 @@ The category ids in the screenshots are 16 and 18 to 22, not 1 to 6. Identity va
 after deleted rows or skipped inserts, which is why the seed looks ids up by name instead of assuming
 them.
 
+## Data API security (A8)
+
+[`database/permissions.sql`](database/permissions.sql) makes the catalogue readable, but not writable,
+through the Supabase Data API. The app does not connect to it yet: it still reads the local arrays.
+
+### Project URL and keys
+
+In your Supabase project, the project URL is under **Project Settings → Data API** and the publishable
+key is under **Project Settings → API Keys**. The publishable key is meant for client apps: it only
+gets what the `anon` and `authenticated` roles are allowed to do.
+
+The database password and the secret (or `service_role`) key must never go in a client. Anything
+shipped in an app can be read by whoever has the app. The password gives direct access to the database,
+and the secret key bypasses Row Level Security.
+
+### Three layers
+
+| Layer | Controlled by | Here |
+| --- | --- | --- |
+| Table exposure | Data API settings (exposed schemas) | `public` is exposed |
+| Operations | `grant` and `revoke` | `anon` and `authenticated` may only `select` |
+| Rows | RLS policies | one `select` policy per table, `using (true)` |
+
+All rows are public because the whole catalogue is meant to be seen. There are no write grants and no
+write policies.
+
+A query that works in the SQL Editor does not prove public access: the editor runs as the database
+owner, which is not limited by these grants and policies. The test has to come from outside, using the
+publishable key.
+
+### Run order
+
+1. Check that the Data API is enabled and `public` is an exposed schema.
+2. Import [`postman/CampusStore.postman_collection.json`](postman/CampusStore.postman_collection.json)
+   and set `SUPABASE_URL`, `SUPABASE_KEY` and `CATEGORY_ID` (the id of Stationery) as **Current
+   values** only, so they are never exported. `SUPABASE_URL` has no trailing slash.
+3. Send request 1 once to record the result before permissions: it should not return the 6 rows.
+4. Run [`database/permissions_checks.sql`](database/permissions_checks.sql) one statement at a time.
+5. Run `database/permissions.sql` **once**, only if check 2 showed no policies.
+6. Run the checks again, then send requests 1 to 6.
+
+### Postman requests
+
+Each request sends the header `apikey: {{SUPABASE_KEY}}` to `{{SUPABASE_URL}}/rest/v1`.
+
+| # | Request | Expected |
+| --- | --- | --- |
+| 1 | `GET /category?select=*` | 200, 6 rows |
+| 2 | `GET /products?select=*` | 200, 25 rows |
+| 3 | `GET /products?select=name,price,category_id&category_id=eq.{{CATEGORY_ID}}` | 200, the 5 Stationery products |
+| 4 | `GET /products?select=name,price&price=lt.100&order=price.asc` | 200, Sticky Notes 60, Hand Sanitizer 75, Protein Bar 80, Spiral Notebook 90, Instant Noodles 96, Lanyard 99 |
+| 5 | `PATCH /products?name=eq.Exam%20Clipboard` with `{"price": 140}` | denied: 401, `permission denied for table products` |
+| 6 | `GET /products?select=name,price&name=eq.Exam%20Clipboard` | 200, price still 140 |
+
+Request 5 sends the current price, so the data would not change even if it were allowed.
+
+### What actually happened
+
+- **Before `permissions.sql`:** request 1 returned `200` with an empty list `[]`. The project's default
+  grants let the request through, but RLS was on with no policy, so no row was visible.
+- **After:** requests 1 to 4 returned the expected rows, and request 6 showed the price still at 140.
+- **Denied write:** request 5 returned `401 Unauthorized` with code `42501`,
+  `permission denied for table products`. The grant layer stopped it before any row policy was checked.
+
+### Evidence
+
+Screenshots in `docs/evidence/a8/`. Postman shows the variable names, not the URL or key.
+
+| What it shows | Screenshot |
+| --- | --- |
+| Request 1 before permissions: `200` with `[]` | [1-before-permissions.png](docs/evidence/a8/1-before-permissions.png) |
+| Check 2: one SELECT policy per table | [2-policies-check.png](docs/evidence/a8/2-policies-check.png) |
+| Check 4: select allowed; insert, update, delete not | [3-grants-check.png](docs/evidence/a8/3-grants-check.png) |
+| Request 1 after permissions: the categories | [4-get-categories.png](docs/evidence/a8/4-get-categories.png) |
+| Request 2: the products | [5-get-products.png](docs/evidence/a8/5-get-products.png) |
+| Request 3: products filtered by category id 16 | [6-category-filter.png](docs/evidence/a8/6-category-filter.png) |
+| Request 5: the denied `PATCH` | [7-denied-patch.png](docs/evidence/a8/7-denied-patch.png) |
+| Request 6: price unchanged | [8-unchanged-price.png](docs/evidence/a8/8-unchanged-price.png) |
+
 ## Install and run
 
 Needs Node.js and npm.

@@ -1,0 +1,241 @@
+{
+  "info": {
+    "name": "CampusStore Data API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. All categories",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/category?select=*",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "category"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "*"
+            }
+          ]
+        },
+        "description": "Expected: 200 with 6 rows."
+      },
+      "response": []
+    },
+    {
+      "name": "2. All products",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=*",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "*"
+            }
+          ]
+        },
+        "description": "Expected: 200 with 25 rows."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Products of one category",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=name,price,category_id&category_id=eq.{{CATEGORY_ID}}",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "name,price,category_id"
+            },
+            {
+              "key": "category_id",
+              "value": "eq.{{CATEGORY_ID}}"
+            }
+          ]
+        },
+        "description": "Expected: 200 with the 5 Stationery products when CATEGORY_ID is the Stationery id."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Products below 100, cheapest first",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=name,price&price=lt.100&order=price.asc",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "name,price"
+            },
+            {
+              "key": "price",
+              "value": "lt.100"
+            },
+            {
+              "key": "order",
+              "value": "price.asc"
+            }
+          ]
+        },
+        "description": "Expected: 200 with Sticky Notes 60, Hand Sanitizer 75, Protein Bar 80, Spiral Notebook 90, Instant Noodles 96, Lanyard 99."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Update a price (must be denied)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_KEY}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Prefer",
+            "value": "return=representation"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?name=eq.Exam%20Clipboard",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "name",
+              "value": "eq.Exam%20Clipboard"
+            }
+          ]
+        },
+        "description": "Expected: denied with 401 or 403 and a permission error.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"price\": 140}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "6. Check the price is unchanged",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "apikey",
+            "value": "{{SUPABASE_KEY}}"
+          }
+        ],
+        "url": {
+          "raw": "{{SUPABASE_URL}}/rest/v1/products?select=name,price&name=eq.Exam%20Clipboard",
+          "host": [
+            "{{SUPABASE_URL}}"
+          ],
+          "path": [
+            "rest",
+            "v1",
+            "products"
+          ],
+          "query": [
+            {
+              "key": "select",
+              "value": "name,price"
+            },
+            {
+              "key": "name",
+              "value": "eq.Exam%20Clipboard"
+            }
+          ]
+        },
+        "description": "Expected: 200 and the Exam Clipboard price is still 140."
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "SUPABASE_URL",
+      "value": ""
+    },
+    {
+      "key": "SUPABASE_KEY",
+      "value": ""
+    },
+    {
+      "key": "CATEGORY_ID",
+      "value": ""
+    }
+  ]
+}
