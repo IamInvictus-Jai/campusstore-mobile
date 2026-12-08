@@ -14,7 +14,7 @@ const photo = (id: string) =>
 export const products: Product[] = [
   {
     id: 'spiral-notebook',
-    categoryId: 'stationery',
+    categoryId: '16',
     name: 'Spiral Notebook',
     price: 90,
     quantity: '200 pages',
@@ -22,7 +22,7 @@ export const products: Product[] = [
   },
   {
     id: 'gel-pen-pack',
-    categoryId: 'stationery',
+    categoryId: '16',
     name: 'Gel Pen Pack',
     price: 120,
     quantity: 'Pack of 10',
@@ -30,7 +30,7 @@ export const products: Product[] = [
   },
   {
     id: 'highlighter-set',
-    categoryId: 'stationery',
+    categoryId: '16',
     name: 'Highlighter Set',
     price: 150,
     quantity: 'Set of 5',
@@ -38,7 +38,7 @@ export const products: Product[] = [
   },
   {
     id: 'sticky-notes',
-    categoryId: 'stationery',
+    categoryId: '16',
     name: 'Sticky Notes',
     price: 60,
     quantity: '4 x 100 sheets',
@@ -46,7 +46,7 @@ export const products: Product[] = [
   },
   {
     id: 'usb-c-cable',
-    categoryId: 'electronics',
+    categoryId: '18',
     name: 'USB-C Cable',
     price: 249,
     quantity: '1 m',
@@ -54,7 +54,7 @@ export const products: Product[] = [
   },
   {
     id: 'power-bank',
-    categoryId: 'electronics',
+    categoryId: '18',
     name: '10000mAh Power Bank',
     price: 1199,
     quantity: '1 unit',
@@ -62,7 +62,7 @@ export const products: Product[] = [
   },
   {
     id: 'wireless-earbuds',
-    categoryId: 'electronics',
+    categoryId: '18',
     name: 'Wireless Earbuds',
     price: 1499,
     quantity: '1 pair',
@@ -70,7 +70,7 @@ export const products: Product[] = [
   },
   {
     id: 'laptop-sleeve',
-    categoryId: 'electronics',
+    categoryId: '18',
     name: 'Laptop Sleeve',
     price: 599,
     quantity: 'Fits 14 inch',
@@ -78,7 +78,7 @@ export const products: Product[] = [
   },
   {
     id: 'led-desk-lamp',
-    categoryId: 'dorm-living',
+    categoryId: '19',
     name: 'LED Desk Lamp',
     price: 799,
     quantity: '1 unit',
@@ -86,7 +86,7 @@ export const products: Product[] = [
   },
   {
     id: 'ceramic-mug',
-    categoryId: 'dorm-living',
+    categoryId: '19',
     name: 'Ceramic Mug',
     price: 199,
     quantity: '350 ml',
@@ -94,7 +94,7 @@ export const products: Product[] = [
   },
   {
     id: 'laundry-bag',
-    categoryId: 'dorm-living',
+    categoryId: '19',
     name: 'Laundry Bag',
     price: 299,
     quantity: '60 L',
@@ -102,7 +102,7 @@ export const products: Product[] = [
   },
   {
     id: 'bedsheet-set',
-    categoryId: 'dorm-living',
+    categoryId: '19',
     name: 'Cotton Bedsheet Set',
     price: 699,
     quantity: '1 sheet + 1 pillow cover',
@@ -110,7 +110,7 @@ export const products: Product[] = [
   },
   {
     id: 'instant-noodles',
-    categoryId: 'snacks-beverages',
+    categoryId: '20',
     name: 'Instant Noodles',
     price: 96,
     quantity: 'Pack of 6',
@@ -118,7 +118,7 @@ export const products: Product[] = [
   },
   {
     id: 'coffee-sachets',
-    categoryId: 'snacks-beverages',
+    categoryId: '20',
     name: 'Coffee Sachets',
     price: 180,
     quantity: 'Pack of 20',
@@ -126,7 +126,7 @@ export const products: Product[] = [
   },
   {
     id: 'protein-bar',
-    categoryId: 'snacks-beverages',
+    categoryId: '20',
     name: 'Protein Bar',
     price: 80,
     quantity: '60 g',
@@ -134,7 +134,7 @@ export const products: Product[] = [
   },
   {
     id: 'trail-mix',
-    categoryId: 'snacks-beverages',
+    categoryId: '20',
     name: 'Trail Mix',
     price: 220,
     quantity: '200 g',
@@ -142,7 +142,7 @@ export const products: Product[] = [
   },
   {
     id: 'logo-hoodie',
-    categoryId: 'campus-merch',
+    categoryId: '21',
     name: 'Logo Hoodie',
     price: 1299,
     quantity: '1 unit',
@@ -150,7 +150,7 @@ export const products: Product[] = [
   },
   {
     id: 'graphic-tee',
-    categoryId: 'campus-merch',
+    categoryId: '21',
     name: 'Graphic Tee',
     price: 499,
     quantity: '1 unit',
@@ -158,7 +158,7 @@ export const products: Product[] = [
   },
   {
     id: 'canvas-tote',
-    categoryId: 'campus-merch',
+    categoryId: '21',
     name: 'Canvas Tote',
     price: 349,
     quantity: '1 unit',
@@ -166,7 +166,7 @@ export const products: Product[] = [
   },
   {
     id: 'lanyard',
-    categoryId: 'campus-merch',
+    categoryId: '21',
     name: 'Lanyard',
     price: 99,
     quantity: '1 unit',
@@ -174,7 +174,7 @@ export const products: Product[] = [
   },
   {
     id: 'steel-water-bottle',
-    categoryId: 'health-care',
+    categoryId: '22',
     name: 'Steel Water Bottle',
     price: 449,
     quantity: '750 ml',
@@ -182,7 +182,7 @@ export const products: Product[] = [
   },
   {
     id: 'hand-sanitizer',
-    categoryId: 'health-care',
+    categoryId: '22',
     name: 'Hand Sanitizer',
     price: 75,
     quantity: '200 ml',
@@ -190,7 +190,7 @@ export const products: Product[] = [
   },
   {
     id: 'first-aid-kit',
-    categoryId: 'health-care',
+    categoryId: '22',
     name: 'Mini First-Aid Kit',
     price: 349,
     quantity: '30 pieces',
@@ -198,7 +198,7 @@ export const products: Product[] = [
   },
   {
     id: 'lip-balm',
-    categoryId: 'health-care',
+    categoryId: '22',
     name: 'Lip Balm',
     price: 110,
     quantity: '4.5 g',

@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
   Platform,
   Pressable,
   ScrollView,
@@ -13,14 +14,92 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import CategoryCard from '@/components/CategoryCard';
 import { BottomTabInset } from '@/constants/theme';
-import { categories, type Category } from '@/data/categories';
+import type { Category } from '@/types/category';
+import { supabase } from '../../../utils/supabase';
 
 export default function HomeScreen() {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(supabase !== null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    // set to false on cleanup so a late response is ignored
+    let active = true;
+
+    const loadCategories = async () => {
+      if (!supabase) return;
+
+      const { data, error } = await supabase.from('category').select('id, name, image').order('id');
+      if (!active) return;
+
+      if (error) {
+        setErrorMessage(error.message);
+      } else {
+        // database ids are numbers; route params are strings
+        setCategories(data.map((row) => ({ id: String(row.id), name: row.name, image: row.image })));
+      }
+      setLoading(false);
+    };
+
+    loadCategories();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleCategoryPress = (category: Category) => {
     router.push({ pathname: '/category/[id]', params: { id: category.id } });
+  };
+
+  const renderCategories = () => {
+    if (!supabase) {
+      return (
+        <View style={styles.stateBox}>
+          <Text style={styles.stateTitle}>CampusStore is not connected</Text>
+          <Text style={styles.stateText}>
+            Copy .env.example to .env, add your project URL and publishable key, then restart Expo.
+          </Text>
+        </View>
+      );
+    }
+
+    if (loading) {
+      return (
+        <View style={styles.stateBox}>
+          <ActivityIndicator size="large" color="#14342B" />
+          <Text style={styles.stateText}>Loading categories…</Text>
+        </View>
+      );
+    }
+
+    if (errorMessage !== null) {
+      return (
+        <View style={styles.stateBox}>
+          <Text style={styles.stateTitle}>Could not load categories</Text>
+          <Text style={styles.stateText}>{errorMessage}</Text>
+        </View>
+      );
+    }
+
+    if (categories.length === 0) {
+      return (
+        <View style={styles.stateBox}>
+          <Text style={styles.stateTitle}>No categories yet</Text>
+          <Text style={styles.stateText}>Check back soon.</Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.grid}>
+        {categories.map((category) => (
+          <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
+        ))}
+      </View>
+    );
   };
 
   return (
@@ -67,15 +146,8 @@ export default function HomeScreen() {
         <Text style={styles.intro}>
           Everything a day on campus asks for, from lecture notes to late-night study sessions.
         </Text>
-        <Text style={styles.intro}>
-          Browse stationery, electronics, dorm and living, snacks and beverages, campus merch, and
-          health and care.
-        </Text>
-        <View style={styles.grid}>
-          {categories.map((category) => (
-            <CategoryCard key={category.id} category={category} onPress={handleCategoryPress} />
-          ))}
-        </View>
+        <Text style={styles.intro}>Pick a category to see what is in it.</Text>
+        {renderCategories()}
       </ScrollView>
     </SafeAreaView>
   );
@@ -176,5 +248,27 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     rowGap: 14,
     paddingTop: 6,
+  },
+  stateBox: {
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#C9D3CD',
+    borderRadius: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 32,
+    gap: 8,
+  },
+  stateTitle: {
+    color: '#16211D',
+    fontSize: 17,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  stateText: {
+    color: '#5F6B7A',
+    fontSize: 15,
+    textAlign: 'center',
   },
 });

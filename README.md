@@ -2,12 +2,12 @@
 
 A campus-essentials browsing app built with Expo (SDK 58), React Native, TypeScript and Expo Router.
 Students browse six categories and their products. It is for browsing only: there is no cart or
-checkout, and all data comes from local arrays.
+checkout. Home reads the categories from Supabase; the category screen still reads local arrays.
 
 ## Features
 
 - Home with a header, a controlled search box (clear button and "Searching for: …" preview; it does
-  not filter yet) and a two-column grid of category cards
+  not filter yet) and a two-column grid of category cards loaded from Supabase
 - One dynamic category screen with a two-column `FlatList`, a title and item count, and separate
   "empty" and "not found" views
 - Reusable `CategoryCard` and `ProductCard` components
@@ -70,11 +70,14 @@ src/
     themed-text.tsx       used by the web tab bar
     themed-view.tsx       used by the web tab bar
   data/
-    categories.ts         Category type and 6 categories
+    categories.ts         6 local categories (category screen only)
     products.ts           Product type and 24 products
+  types/
+    category.ts           Category type
   constants/theme.ts      starter colours and spacing
   hooks/                  starter theme hooks
   global.css              starter web fonts
+utils/supabase.ts         Supabase client
 assets/                   icons and images
 docs/screenshots/         images used below
 ```
@@ -101,7 +104,7 @@ export type Product = {
 ## Database (A6)
 
 The catalogue schema for Supabase (PostgreSQL) is in [`database/schema.sql`](database/schema.sql).
-The app does not connect to it yet: it still reads the local arrays in `src/data/`.
+At this milestone the app did not connect to it; Home reads its categories from A9.
 
 ### Tables
 
@@ -165,8 +168,8 @@ Screenshots from the Supabase dashboard, in `docs/evidence/a6/`:
 ## Seed data and queries (A7)
 
 [`database/seed.sql`](database/seed.sql) fills the tables with the CampusStore catalogue and
-[`database/queries.sql`](database/queries.sql) holds the query exercises. The app does not connect to
-the database yet: it still reads the local arrays, which have 24 products.
+[`database/queries.sql`](database/queries.sql) holds the query exercises. The app's product lists still
+come from the local arrays, which have 24 products.
 
 ### What is seeded
 
@@ -225,7 +228,7 @@ them.
 ## Data API security (A8)
 
 [`database/permissions.sql`](database/permissions.sql) makes the catalogue readable, but not writable,
-through the Supabase Data API. The app does not connect to it yet: it still reads the local arrays.
+through the Supabase Data API. The app uses this read access from A9.
 
 ### Project URL and keys
 
@@ -301,6 +304,55 @@ Screenshots in `docs/evidence/a8/`. Postman shows the variable names, not the UR
 | Request 5: the denied `PATCH` | [7-denied-patch.png](docs/evidence/a8/7-denied-patch.png) |
 | Request 6: price unchanged | [8-unchanged-price.png](docs/evidence/a8/8-unchanged-price.png) |
 
+## Live categories (A9)
+
+Home now reads `public.category` with the Supabase JS SDK instead of importing the local array.
+
+- [`utils/supabase.ts`](utils/supabase.ts) creates the client from `EXPO_PUBLIC_SUPABASE_URL` and
+  `EXPO_PUBLIC_SUPABASE_KEY`, or exports `null` if either is missing. There is no login, so no session
+  is stored.
+- Home runs `supabase.from('category').select('id, name, image').order('id')` in a `useEffect` with an
+  empty dependency array, so it fetches once each time the screen mounts.
+- The effect's cleanup sets an `active` flag to `false`, so a response that arrives after Home is gone
+  is ignored.
+- Database ids are numbers; they are stored as strings to match the route parameter.
+
+### States
+
+| State | When | Home shows |
+| --- | --- | --- |
+| Loading | the request is running | a spinner and "Loading categories…" |
+| Not connected | a variable is missing | "CampusStore is not connected" and how to set up `.env` |
+| Error | the request fails | "Could not load categories" and the error message |
+| Empty | no rows come back | "No categories yet" |
+
+The header and search box stay in every state. There is no local fallback.
+
+### Temporary limitation
+
+The category screen still reads `src/data/` until A10. The local ids were changed to this project's
+database ids (16 and 18 to 22) so that each live card opens the matching list. Its title and 24 products
+do not reflect database edits, and Exam Clipboard is missing there. A different database has different
+ids, so the local ids would need to match them.
+
+### Evidence
+
+Screenshots in `docs/evidence/a9/`, taken in Expo Go on an Android phone unless noted.
+
+| What it shows | Screenshot |
+| --- | --- |
+| Home with the six live categories | [1-home-live.png](docs/evidence/a9/1-home-live.png) |
+| A category opened from a live card | [2-category-products.png](docs/evidence/a9/2-category-products.png) |
+| A category renamed in the Table Editor (dashboard) | [3-live-category-update-db.png](docs/evidence/a9/3-live-category-update-db.png) |
+| Home after a reload, showing the new name with no source edit | [3-live-category-update-mobile.png](docs/evidence/a9/3-live-category-update-mobile.png) |
+| Error state, with a wrong project URL in `.env` | [4-fetch-error.png](docs/evidence/a9/4-fetch-error.png) |
+| Not-connected state, with no `.env` | [5-not-connected.png](docs/evidence/a9/5-not-connected.png) |
+| Empty state | [6-empty-state.png](docs/evidence/a9/6-empty-state.png) |
+
+The category was renamed back afterwards. The project host is hidden in the error screenshot. The empty
+state was captured by temporarily adding a filter that matches no row to the query; the filter is not
+in the committed code. The round button over the header is Expo Go's developer menu, not part of the app.
+
 ## Install and run
 
 Needs Node.js and npm.
@@ -309,9 +361,20 @@ Needs Node.js and npm.
 npm install
 ```
 
+Copy the environment file:
+
+```bash
+cp .env.example .env
+```
+
+Fill in your project URL and publishable key in `.env` (see
+[Project URL and keys](#project-url-and-keys)). Never use the secret key. `.env` is git-ignored.
+
 ```bash
 npx expo start
 ```
+
+Restart Expo after changing `.env`.
 
 Then scan the QR code with Expo Go (SDK 58) on a phone, or press `w` to open it in a browser.
 
