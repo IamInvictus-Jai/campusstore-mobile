@@ -2,14 +2,15 @@
 
 A campus-essentials browsing app built with Expo (SDK 58), React Native, TypeScript and Expo Router.
 Students browse six categories and their products. It is for browsing only: there is no cart or
-checkout. Home reads the categories from Supabase; the category screen still reads local arrays.
+checkout. The whole catalogue is read live from Supabase, and the app cannot change it.
 
 ## Features
 
 - Home with a header, a controlled search box (clear button and "Searching for: …" preview; it does
   not filter yet) and a two-column grid of category cards loaded from Supabase
-- One dynamic category screen with a two-column `FlatList`, a title and item count, and separate
-  "empty" and "not found" views
+- One dynamic category screen that loads its category and products from Supabase into a two-column
+  `FlatList` with a title and item count
+- Separate views for loading, not connected, request error, category not found and empty category
 - Reusable `CategoryCard` and `ProductCard` components
 - ADD shows a "Cart coming soon" alert titled with the product name; nothing is counted or stored
 - Explore tab with store hours, locations and how browsing works
@@ -25,28 +26,49 @@ Root Stack
 │   └── Explore   /explore
 └── category/[id]         header with Back
 
-Home ── tap a category card ──▶ /category/[id] ── known id, has products ─▶ product grid
-  ▲                                    │        ├─ known id, no products ─▶ empty message
-  └──────────────── Back ──────────────┘        └─ unknown id ────────────▶ Category not found
+Home ── tap a category card ──▶ /category/[id] ── category with products ─▶ product grid
+  ▲                                    │        ├─ category, no products ─▶ empty message
+  └──────────────── Back ──────────────┘        └─ no such category ──────▶ Category not found
 ```
 
 - Home calls `router.push({ pathname: '/category/[id]', params: { id: category.id } })`.
-- The category screen reads `id` with `useLocalSearchParams`, finds the category with
-  `categories.find` and gets its products with `products.filter`.
+- The category screen reads `id` with `useLocalSearchParams` and asks Supabase for that category and
+  its products (see [Live products](#live-products-a10)).
 - The root layout's `anchor` setting keeps Home under a directly opened category, so Back still works.
 
 ## The product list
 
 | `FlatList` prop | Used for |
 | --- | --- |
-| `data` | the products of this category |
-| `renderItem` | draws one `ProductCard` for each `item` |
-| `keyExtractor` | returns `item.id` as the stable key |
+| `data` | the products of this category, plus one layout cell when the count is odd |
+| `renderItem` | draws a `ProductCard` for a product and an empty view for the layout cell |
+| `keyExtractor` | returns `item.id` as the stable key (the layout cell's id is `spacer`) |
 | `numColumns={2}` | two cards per row |
 | `columnWrapperStyle` | spacing between the two cards in a row |
 | `contentContainerStyle` | padding and the gap between rows |
 | `ListHeaderComponent` | category name and item count |
 | `ListEmptyComponent` | message for a real category with no products |
+
+## Architecture
+
+```text
+Home (/)                      Category (/category/[id])
+  │                               │
+  └────────── utils/supabase.ts (one client, or null) ──────────┐
+                                                                │
+                      Supabase Data API (publishable key, read-only)
+                                                                │
+                 public.category  1 ──── many  public.products
+```
+
+| Screen | Fetches | When | State it holds |
+| --- | --- | --- | --- |
+| Home | all categories | once, when Home mounts | `searchQuery`, `categories`, `loading`, `errorMessage` |
+| Category | one category and its products | when it opens and whenever `id` changes | `category`, `products`, `loading`, `errorMessage` |
+
+All state is local to its screen with `useState`; nothing is shared, cached or saved on the device. The
+only value passed between screens is the category `id` in the route. Security is enforced by the
+database, not the app: see [Data API security](#data-api-security-a8).
 
 ## Folder tree
 
@@ -66,20 +88,19 @@ src/
     app-tabs.tsx          tab bar (phone)
     app-tabs.web.tsx      tab bar (web)
     animated-icon*        splash animation from the Expo starter
-    external-link.tsx     used by the web tab bar
     themed-text.tsx       used by the web tab bar
     themed-view.tsx       used by the web tab bar
-  data/
-    categories.ts         6 local categories (category screen only)
-    products.ts           Product type and 24 products
   types/
     category.ts           Category type
+    product.ts            Product type
   constants/theme.ts      starter colours and spacing
   hooks/                  starter theme hooks
   global.css              starter web fonts
 utils/supabase.ts         Supabase client
 assets/                   icons and images
-docs/screenshots/         images used below
+database/                 schema, seed, queries and permissions SQL
+postman/                  Data API requests
+docs/evidence/            milestone screenshots, also used in Screenshots below
 ```
 
 ## TypeScript models
@@ -93,18 +114,21 @@ export type Category = {
 
 export type Product = {
   id: string;
-  categoryId: string; // matches a Category.id
   name: string;
-  price: number; // INR, the ₹ symbol is added by the UI
-  quantity: string; // pack size, such as "Pack of 10"
   image: string;
+  category_id: string; // matches a Category.id
+  quantity: string; // pack size, such as "Pack of 10"
+  price: number; // INR, the ₹ symbol is added by the UI
 };
 ```
+
+The database ids are numbers. Both screens turn them into strings (to match the route parameter) and
+turn `price` into a number.
 
 ## Database (A6)
 
 The catalogue schema for Supabase (PostgreSQL) is in [`database/schema.sql`](database/schema.sql).
-At this milestone the app did not connect to it; Home reads its categories from A9.
+At this milestone the app did not connect to it; it reads categories from A9 and products from A10.
 
 ### Tables
 
@@ -168,13 +192,12 @@ Screenshots from the Supabase dashboard, in `docs/evidence/a6/`:
 ## Seed data and queries (A7)
 
 [`database/seed.sql`](database/seed.sql) fills the tables with the CampusStore catalogue and
-[`database/queries.sql`](database/queries.sql) holds the query exercises. The app's product lists still
-come from the local arrays, which have 24 products.
+[`database/queries.sql`](database/queries.sql) holds the query exercises.
 
 ### What is seeded
 
 6 categories and 25 products. Stationery has 5 products (the odd-count category) and the other five
-categories have 4. The 25th product, Exam Clipboard, exists only in the database; it is seeded with a
+categories have 4. The 25th product, Exam Clipboard, is seeded with a
 temporary placeholder image that query 7a replaces. `seed.sql` followed by query 7a reproduces the
 live data.
 
@@ -328,12 +351,10 @@ Home now reads `public.category` with the Supabase JS SDK instead of importing t
 
 The header and search box stay in every state. There is no local fallback.
 
-### Temporary limitation
+### Temporary limitation (resolved in A10)
 
-The category screen still reads `src/data/` until A10. The local ids were changed to this project's
-database ids (16 and 18 to 22) so that each live card opens the matching list. Its title and 24 products
-do not reflect database edits, and Exam Clipboard is missing there. A different database has different
-ids, so the local ids would need to match them.
+At A9 only Home was live: the category screen still used local arrays, so database edits to products did
+not show there. A10 moved that screen to Supabase and deleted the local files.
 
 ### Evidence
 
@@ -352,6 +373,88 @@ Screenshots in `docs/evidence/a9/`, taken in Expo Go on an Android phone unless 
 The category was renamed back afterwards. The project host is hidden in the error screenshot. The empty
 state was captured by temporarily adding a filter that matches no row to the query; the filter is not
 in the committed code. The round button over the header is Expo Go's developer menu, not part of the app.
+
+## Live products (A10)
+
+The category screen reads both its category and its products from Supabase, so there is no local
+catalogue left in the app.
+
+### Queries
+
+```ts
+const [categoryResult, productsResult] = await Promise.all([
+  supabase.from('category').select('id, name, image').eq('id', id).maybeSingle(),
+  supabase
+    .from('products')
+    .select('id, name, image, quantity, price, category_id')
+    .eq('category_id', id)
+    .order('id'),
+]);
+```
+
+- `eq` filters in the database, so only this category's rows are downloaded.
+- `maybeSingle` returns one row, or `null` without an error when no category has that id.
+- `Promise.all` runs the two requests at the same time and waits for both. If either one returns an
+  error, the screen shows that message.
+
+### When it runs
+
+The `useEffect` depends on `[id]`, so it runs when the screen opens and again if the id changes. It
+first clears the old category, products and error, so one category's data is never shown for another.
+Its cleanup sets an `active` flag to `false`, and a response that arrives after that is ignored.
+
+### Id check
+
+An id that is not a positive whole number, such as `abc`, shows "Category not found" without sending a
+request. The database would answer it with a type error, which is not a real request failure.
+
+### States
+
+| State | When | The screen shows |
+| --- | --- | --- |
+| Loading | the requests are running | a spinner and "Loading products…" |
+| Not connected | a variable is missing | "CampusStore is not connected" and how to set up `.env` |
+| Request error | either request fails | "Could not load products" and the error message |
+| Not found | the id is not valid, or no category has it | "Category not found" |
+| Empty category | the category exists with no products | its name, "0 items" and "No products in this category yet" |
+| Products | rows come back | name, item count and the two-column grid |
+
+### The layout cell
+
+Each card uses `flex: 1`, so the cards in a row share its width. A lone last card would stretch across
+the whole row, so when the count is odd the list gets one extra item that draws an empty `flex: 1`
+view. It is only for layout: it is not a `Product`, is never passed to `ProductCard` and is not included
+in the item count.
+
+### Evidence
+
+Screenshots in `docs/evidence/a10/`. "Phone" means Expo Go on Android; "web" means the web build in a
+narrow browser window, which uses the same code.
+
+| What it shows | Where | Screenshot |
+| --- | --- | --- |
+| Stationery: 5 live products, last card the same width as the others | web | [1-stationery-products.png](docs/evidence/a10/1-stationery-products.png) |
+| Electronics: 4 live products | web | [2-electronics-products.png](docs/evidence/a10/2-electronics-products.png) |
+| The ADD alert with the product's name | phone | [3-add-alert.png](docs/evidence/a10/3-add-alert.png) |
+| Spiral Notebook's price changed to ₹95 in the Table Editor, shown after reopening | web | [4-live-price-update.png](docs/evidence/a10/4-live-price-update.png) |
+| A test product inserted in Electronics, shown after reopening (its image URL failed, so the initial shows) | web | [5-new-product.png](docs/evidence/a10/5-new-product.png) |
+| A test category with no products | web | [6-empty-category.png](docs/evidence/a10/6-empty-category.png) |
+| "Category not found" for an unknown id | web | [7-not-found.png](docs/evidence/a10/7-not-found.png) |
+| Request error in airplane mode | phone | [8-request-error.png](docs/evidence/a10/8-request-error.png) |
+
+The price was set back and the test product and test category were deleted afterwards. The project host
+is hidden in the error screenshot.
+
+## Known limitations
+
+- Photos are remote URLs. They need a network connection and can be slow or unavailable; the card then
+  shows an initial letter.
+- Nothing is cached, so the catalogue cannot be browsed offline.
+- There is no retry button or pull to refresh. After an error on the category screen, go back and open
+  the category again; on Home, reload the app.
+- Database changes appear only on the next fetch: reopen a category, or reload the app for Home.
+- The search box shows what you type but does not filter.
+- There is no cart or checkout; ADD only shows an alert, and the web build shows nothing.
 
 ## Install and run
 
@@ -392,28 +495,34 @@ On a fresh clone, run `npx expo start` once before the typecheck; it generates `
 
 ## Test scenarios
 
+These use the seeded database from [A7](#seed-data-and-queries-a7). Remove any test rows afterwards.
+
 | Scenario | Steps | Expected |
 | --- | --- | --- |
-| Valid category | Tap any card on Home | Its name, "4 items" and only its four products, two per row; Back returns to Home |
-| Empty category | In `src/app/category/[id].tsx`, temporarily set `const categoryProducts: Product[] = [];` and open a category | Name, "0 items" and "No products in this category yet". Undo the change afterwards |
-| Invalid id | In the web build, open `http://localhost:8081/category/999` | "Category not found", with no list; Back returns to Home |
-| Search preview | Type in the Home search box, then tap ✕ | ✕ and "Searching for: …" appear, all six cards stay; ✕ clears both |
+| Valid category | Tap a card on Home | Its name, item count and only its products, two per row; Back returns to Home |
+| Odd count | Open Stationery | "5 items", including Exam Clipboard; the last card is as wide as the others |
+| Switching categories | Open one category, go Back, open another | Only the second category's name and products |
+| Price edit | Change a product's price in the Table Editor, then reopen its category | The new price, with no source edit |
+| New product | Insert a product in the Table Editor, then reopen its category | The product appears and the count goes up |
+| Empty category | Insert a category with no products, reload the app and open it | Its name, "0 items" and "No products in this category yet" |
+| Not found | In the web build, open `http://localhost:8081/category/99999` and `/category/abc` | "Category not found" for both; Back returns to Home |
+| Request error | Load Home, turn on airplane mode, tap a category | "Could not load products" with no crash; reopening after reconnecting works |
+| Not connected | Start Expo without the two variables | "CampusStore is not connected" on Home and on a category |
+| Search preview | Type in the Home search box, then tap ✕ | ✕ and "Searching for: …" appear, all cards stay; ✕ clears both |
+| Tabs | Switch between Home and Explore | Each tab shows its own screen |
 | ADD alert | On a phone, tap ADD on a product | An alert with that product's name and "Cart coming soon" (alerts do nothing in the web build) |
-
-Every shipped category has products, so the empty view is only reachable with the temporary change.
 
 ## Screenshots
 
-Taken from the web build at phone width (375 px). The empty view was captured with the temporary
-change described above.
+The finished app, from the A9 and A10 evidence.
 
-| Home | Search preview | Category |
+| Home | Category | ADD |
 | --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Search preview](docs/screenshots/home-search.png) | ![Category](docs/screenshots/category.png) |
+| ![Home with live categories](docs/evidence/a9/1-home-live.png) | ![Stationery with 5 products](docs/evidence/a10/1-stationery-products.png) | ![ADD alert](docs/evidence/a10/3-add-alert.png) |
 
-| Empty category | Invalid id | Explore |
+| Empty category | Not found | Request error |
 | --- | --- | --- |
-| ![Empty category](docs/screenshots/category-empty.png) | ![Category not found](docs/screenshots/category-not-found.png) | ![Explore](docs/screenshots/explore.png) |
+| ![Empty category](docs/evidence/a10/6-empty-category.png) | ![Category not found](docs/evidence/a10/7-not-found.png) | ![Request error](docs/evidence/a10/8-request-error.png) |
 
 ## Milestones
 
@@ -424,3 +533,8 @@ change described above.
 | `assignment-3` | Stack, tabs and the dynamic category screen |
 | `assignment-4` | Product data, `ProductCard` and filtering |
 | `assignment-5` | `FlatList` catalogue, empty and invalid states, Explore content |
+| `assignment-6` | Supabase schema with constraints and RLS enabled |
+| `assignment-7` | Seed data and SQL query exercises |
+| `assignment-8` | Read-only Data API grants, policies and Postman evidence |
+| `assignment-9` | Supabase client and live categories on Home |
+| `assignment-10` | Live products, local data removed |
